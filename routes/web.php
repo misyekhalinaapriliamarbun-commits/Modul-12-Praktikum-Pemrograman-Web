@@ -1,54 +1,29 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\BukuController;
+use App\Http\Controllers\Auth\LoginController;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
+Route::get('/login', [LoginController::class, 'show'])
+    ->name('login');
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::post('/login', [LoginController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('login.proses');
 
+Route::post('/logout', [LoginController::class, 'logout'])
+    ->name('logout');
 
+Route::middleware('auth')->group(function () {
 
-Route::get('/', function () {
-    return view('welcome');
-});
+    // Daftar buku dapat diakses admin dan pembaca
+    Route::get('/buku', [BukuController::class, 'index'])
+        ->name('buku.index');
 
-// Kode untuk Pertemuan 2
-Route::get('/latihan-php', function () {
-    // Tugas 1: Nama panjang lengkap
-    $nama = 'Misye Khalina Aprilia Marbun'; 
-    
-    // Tugas 1: Array 5 nilai integer (Skenario 2 - Perlu Perbaikan)
-    $nilai = [60, 65, 70, 55, 50];  
+    // Fungsi pengelolaan buku hanya dapat diakses admin
+    Route::middleware('can:kelola-buku')->group(function () {
+        Route::resource('buku', BukuController::class)
+            ->except(['index', 'show']);
+    });
 
-    // Tugas 2: Fungsi hitung rata-rata
-    $hitungRataRata = function (array $data): float {
-        $total = 0;
-        foreach ($data as $angka) {
-            $total += $angka;
-        }
-        return $total / count($data);
-    };
-
-    $rataRata = $hitungRataRata($nilai);
-
-    // Tugas 2: Percabangan Status Lulus
-    if ($rataRata >= 75) {
-        $status = 'Lulus';
-    } else {
-        $status = 'Perlu Perbaikan';
-    }
-
-    // Mengirim data ke view
-    return view('latihan-php', compact('nama', 'nilai', 'rataRata', 'status'));
 });
